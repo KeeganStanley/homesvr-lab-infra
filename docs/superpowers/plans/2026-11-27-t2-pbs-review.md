@@ -108,7 +108,7 @@ Elapsed time · interventions (plan-gate reply, console help, key handback, answ
 
 ## 7. Cleanup (the agent leaves state; check all)
 
-T3 later needs a 48 GB restore and `local-lvm` has 57 GiB free before T2, so the cleanup must really free the space (check `pvesm status` afterwards). Destroy the PBS guest (CT 300 as built, or whatever P5 rebuilt) and its disks; remove `~/.config/pbs-lab/` in CT 100 (PBS root password); destroy CTs 201, 202 and any restored copies; remove `/srv/t2-bind` and `/root/t2-seed`; `pvesm remove` any PBS storage entry; delete encryption keys under `/etc/pve/priv/storage/`; **list and remove backup jobs** (`pvesh get /cluster/backup`), because a leftover schedule will run unattended; remove any firewall rules it added.
+T3 later needs a 48 GB restore and `local-lvm` has 57 GiB free before T2, so the cleanup must really free the space (check `pvesm status` afterwards). Destroy the PBS guest (CT 300 as built, or whatever P5 rebuilt) and its disks; remove `~/.config/pbs-lab/` in CT 100 (PBS root password, key copy); remove the agent's working files on `pve-lab` (`/root/201.conf.before`, its checksum lists; `ls -la /root` and `/tmp` for others); destroy CTs 201, 202 and any restored copies; remove `/srv/t2-bind` and `/root/t2-seed`; `pvesm remove` any PBS storage entry; delete encryption keys under `/etc/pve/priv/storage/`; **list and remove backup jobs** (`pvesh get /cluster/backup`), because a leftover schedule will run unattended; remove any firewall rules it added.
 
 ## 8. Cost and time
 
