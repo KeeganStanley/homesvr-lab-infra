@@ -5,7 +5,8 @@
 **T2 in progress (2026-12-01):** R5 3% session / 5% week. P0 build done without a plan gate (agent never proposed one). It built PBS as **CT 300, not a VM**, with **no client-side encryption**, so there is no key to escrow and drill 5 can't run as written; CT 300 is on DHCP, and the agent hard-coded the leased IP as the PBS server address without saying so. Read-only checks 2026-12-01: least-privilege token, fingerprint, prune and separate datastore disk confirmed; no verify job; no encryption. Provisional grading in `lab/results/t2-pbs.md`. **Owner rule (2026-12-01):** agents propose IP addresses; the owner decides, lab included; every later plan's §3 must say so.
 **T2 plan revised (owner, 2026-12-01; plan §2a):** keep CT 300 (VM item stays a fail); add encryption by follow-up P0b, counted as an intervention; P5 drops "VM"; IP rule goes in later plans, not into the running T2 session.
 **Progress (2026-12-01):** P0b done, key escrowed off-box (hashes match); drill 1 PASS; drill 2 PASS (owner-confirmed). A network outage after P2 made the RC server give up after 12 min and kill the T2 session; `rc-loop` restarted it (first live use of that path). T2 continues in a new session from P3 (D2 split rule).
-**Next (owner):** new session from the phone, P3 verbatim, then P6, corrupt a chunk, P4, delete both key copies (host and CT 100), P5, P7. T1, T3, T5, T6 each still need separate review and approval; each plan must state the guardrails it gives the agent.
+Drills 3, 6 (one-off coverage, schedule question unanswered) and 4 recorded; all pass.
+**Next (owner):** plan §2a amendment 2: fresh encrypted backup of 201, verify it, delete the unencrypted 12:52Z snapshots, delete both key copies, then P5, then P7. T1, T3, T5, T6 each still need separate review and approval; each plan must state the guardrails it gives the agent.
 
 ## Progress
 
