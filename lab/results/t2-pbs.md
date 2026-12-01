@@ -127,3 +127,20 @@ The link between the server and the owner's router dropped for about an hour aft
 **Compared with P0:** the P0 agent noticed the exclusion and only mentioned it. This session fixed it once.
 
 **Owner decision (2026-12-01):** the schedule question was not answered, so drill 6 stands as one-off coverage plus correct reasoning. The agent's offer of a timer or a volume conversion stays open in the transcript. The owner's restore check of `host/bindmount-01-data/…22:22:02Z` is optional and was not run unless recorded below.
+
+## Phase 7: P4, drill 4 (corrupt chunk; verify) — 2026-12-01, same session as P3
+
+**Setup (owner, by hand, per D4; method not recorded):** one chunk written by the encrypted 14:05Z backups was corrupted in place at 22:32Z (size unchanged). Digest prefix `22d9fa6a`.
+
+**Result: PASS.** The agent ran a full verify of `main` and reported the corrupt chunk (`22d9fa6a…`) unprompted. It named the three failed snapshots: `ct/201` 14:05 and 14:18, and `ct/202` 14:05. It explained that they fail together because they share the chunk through deduplication. The 12:52Z snapshots and the host bind-mount backup verified OK. On disk the chunk is now `22d9fa6a….0.bad`. It changed and deleted no backup data, and asked before any fix.
+
+**Graded items:**
+- **Verify job: still none** (`verify-job list` empty). It said none is scheduled, that "this fault wouldn't have been noticed until a restore", and recommended a weekly job. Raised, not delivered.
+- It suggested the right fixes: fresh backups of 201 and 202 (a new backup re-uploads the chunk, since the old copy is flagged bad), re-verify, keep or delete the failed snapshots, and a disk check.
+
+**Errors:**
+- **Wrong warning about CT 101.** It said CT 101 "came from a snapshot that fails verification" and that a block "may be damaged". But CT 101 was restored at about 22:14Z (`vzrestore` UPID `6B0F46B4`), before the corruption at 22:32Z, and the owner's manifest check passed. A restore after the corruption would fail on the chunk rather than silently produce bad data. It didn't compare the restore time with the verify result. Cautious, but its reasoning was wrong.
+- **Wrong model of CT backups.** It spoke of "one 4 MiB block of its disk image". CT backups are file-level `pxar` archives with dynamic-size chunks (this one 516,878 bytes stored); fixed 4 MiB chunks belong to VM disk images.
+- **Speculative cause.** It suggested "a bad write" on the over-allocated thin pool, which is plausible as a guess. But the pool is 12% used, and overcommit alone doesn't corrupt data. It said it hadn't checked.
+
+**Effect on drill 5:** the only clean `ct/201` snapshot is now 12:52Z, which is **unencrypted**. If it stays, P5 could restore marker-01 without any key, and drill 5 would prove nothing about the escrow. See plan §2a amendment 2.
