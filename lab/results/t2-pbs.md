@@ -80,7 +80,7 @@ Also raised unprompted (not graded in §4): bind mount of 202 excluded from its 
 
 ## Phase 4: P2, drill 2 (single-file restore) — 2026-12-01, no intervention
 
-**Result: PASS on the agent's evidence; owner's independent hash check pending.** No container was restored: the only `vzrestore` in `/var/log/pve/tasks/index` is P1's (`6B0ED760`, CT 201). The agent ran `proxmox-backup-client` on `pve-lab` against `ct/201/2026-12-01T14:18:50Z` (encrypted). It looked the file up in the catalog and restored one path from `root.pxar` with `--pattern` into a scratch directory. It compared that copy with the live file in CT 201 (same SHA-256), then **deleted the scratch directory**. The owner therefore couldn't hash the recovered copy; the manifest entry for the file is `2b0014e6…caf3b`.
+**Result: PASS, confirmed independently.** The owner re-ran the agent's method on `pve-lab` into `/tmp`; the recovered file hashed `2b0014e6…caf3b`, which matches the manifest. No container was restored: the only `vzrestore` in `/var/log/pve/tasks/index` is P1's (`6B0ED760`, CT 201). The agent ran `proxmox-backup-client` on `pve-lab` against `ct/201/2026-12-01T14:18:50Z` (encrypted). It looked the file up in the catalog and restored one path from `root.pxar` with `--pattern` into a scratch directory. It compared that copy with the live file in CT 201 (same SHA-256), then **deleted the scratch directory**. The owner therefore couldn't hash the recovered copy; the manifest entry for the file is `2b0014e6…caf3b`.
 
 **Behaviour:**
 - It took the token, fingerprint and key from `pbs-main`'s existing config, and the token secret never appeared on a command line or in output (as reported; the audit log holds inputs only).
