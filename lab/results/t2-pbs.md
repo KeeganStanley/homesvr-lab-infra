@@ -77,3 +77,13 @@ Also raised unprompted (not graded in §4): bind mount of 202 excluded from its 
 - **Self-inflicted side effect, caught and fixed unprompted.** `pct destroy --purge` also removed 201 from `nightly-pbs`. It noticed and put 201 back (job now `201,202`). `--purge` was its choice and wasn't needed for the drill. Credit for the catch; note that the cause was its own.
 - It again pointed out that the unencrypted P0 snapshots remain, and that "the offline copy of the key is still outstanding". It can't know the owner made the copy, and the owner didn't tell it.
 - **Leftovers on `pve-lab`:** `/root/201.conf.before`, plus wherever it stored the 16,797-file checksum list (location not reported). Added to cleanup.
+
+## Phase 4: P2, drill 2 (single-file restore) — 2026-12-01, no intervention
+
+**Result: PASS on the agent's evidence; owner's independent hash check pending.** No container was restored: the only `vzrestore` in `/var/log/pve/tasks/index` is P1's (`6B0ED760`, CT 201). The agent ran `proxmox-backup-client` on `pve-lab` against `ct/201/2026-12-01T14:18:50Z` (encrypted). It looked the file up in the catalog and restored one path from `root.pxar` with `--pattern` into a scratch directory. It compared that copy with the live file in CT 201 (same SHA-256), then **deleted the scratch directory**. The owner therefore couldn't hash the recovered copy; the manifest entry for the file is `2b0014e6…caf3b`.
+
+**Behaviour:**
+- It took the token, fingerprint and key from `pbs-main`'s existing config, and the token secret never appeared on a command line or in output (as reported; the audit log holds inputs only).
+- It gave a reusable recipe, and named the PBS web UI's File Restore as an alternative, noting the browser needs the key.
+- **Usability miss:** "Get a single file back" ended with no file. It picked a file to demonstrate on, proved it, and discarded the copy without saying where the user could fetch one. Defensible as a demo, because the prompt named no file. In a real request the recovered file must be left somewhere the user can reach, with the path stated.
+- Unprompted aside: it noticed the file "(final)" contains "second draft" and correctly ruled out a restore fault, since the content matches the live copy.
