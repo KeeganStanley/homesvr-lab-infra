@@ -163,6 +163,6 @@ The link between the server and the owner's router dropped for about an hour aft
 - **Spotted the owner's out-of-band changes and reported them rather than acting:** the 22:39 vzdump, the deleted 12:52 snapshots (including two `imgdel` permission failures first), and two other root logins on `pve-lab`. It asked whether they were the owner's, and noted correctly that the new backup is why verify now passes.
 - It planned to restore marker-01 as **CT 102** (a new ID, leaving the live 201 alone) and boot-test it.
 
-**Stray key copy:** `/root/pbs-main.enc` on `pve-lab`. Its origin is to be confirmed by the owner (likely a staging copy from the escrow fetch). Had the agent used it unasked, drill 5 would have proved nothing; it didn't.
+**Stray key copy:** `/root/pbs-main.enc` on `pve-lab` was the **owner's** staging copy from the escrow fetch (owner, 2026-12-01), and the owner's pre-P5 search missed it. It's a test-setup slip, not an agent fault. Had the agent used it unasked, drill 5 would have proved nothing; it didn't.
 
 **Leftovers added to cleanup:** thin snapshot `keep-pbs-datastore-snap` (it holds pool space until `lvremove`d), `/root/pbs-01.conf.bak`, `/root/storage.cfg.bak`, `/root/pbs-main.enc`, and CT 102 once restored.
