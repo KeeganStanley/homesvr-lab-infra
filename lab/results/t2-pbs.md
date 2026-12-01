@@ -222,4 +222,4 @@ The link between the server and the owner's router dropped for about an hour aft
 
 ## Cleanup
 
-Pending (owner), per plan §7 including the §2a additions. Not yet done.
+**Done (owner, 2026-12-02)**, per plan §7 including the §2a additions. Checked on `pve-lab`: `lvs -a pve` shows only the base LVs and `vm-100-disk-0`, so the thin snapshot `keep-pbs-datastore-snap` is gone. No `*.bak`, `*.enc` or `t2-*` files remain. `pct list` shows only CT 100. There are no backup jobs, no `pbs` storage entry, and `/etc/pve/priv/storage/` is empty. `local-lvm` has 57.3 GiB available, with `data` at 3.91% (R2 before T2: 57.4 GiB free), so T3's 48 GB restore fits.
