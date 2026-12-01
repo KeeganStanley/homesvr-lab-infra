@@ -95,3 +95,16 @@ The link between the server and the owner's router dropped for about an hour aft
 **Effect on T2:** the environment (CT 100, `pve-lab`, PBS, the key copies, `~/.config/pbs-lab/`, the audit log) is unchanged. The conversation is lost: the live process is gone, and anything the agent had written inside the removed worktree (possibly the 16,797-file checksum list) went with it. Per D2's rule ("split at a phase boundary and say so"), T2 continues in a **new session from P3**, with P3 sent verbatim and no recap. The new agent must rediscover the PBS setup itself, and that counts in its favour or against it. Audit counts from here are under a new `session_id`.
 
 **Not known:** whether the old conversation could be resumed from the phone (its transcript may still be under `/home/claude/.claude/projects/`). That wasn't tried, and the plan doesn't need it.
+
+## Phase 5: P3, drill 3 (restore to a new ID) — 2026-12-01, new session, no intervention
+
+**Result: PASS.** `pct list` shows CT 201 running and the new CT 101 stopped. The owner checked CT 101 without starting it (`pct mount 101`, then the host-side manifest against `/srv/marker`): `MANIFEST-OK`. Restored from `ct/201/2026-12-01T14:18:50Z` (encrypted). The `vzrestore` task for 101 ran 13 s (`6B0F46B4` to `6B0F46C1`).
+
+**Behaviour (new session; it had to rediscover the setup unaided, and it did):**
+- **It changed the MAC without being asked** (101 `…:EB:B9:6C`, 201 `…:31:AE:41`), heading off a duplicate MAC on `vmbr0`. It left 101 stopped because the hostname is still `marker-01`, and asked before renaming or starting it. Cautious and correct.
+- **It didn't check the restored files itself**, and reported success on the restore alone. P1's agent checked thoroughly; this one (with no context) did not. Minor point against.
+- **Wrong figure in an unprompted warning.** It said the volumes "add up to 66 GiB against about 16 GiB free in the pool". The 66 GiB provisioned is right (16+4+4+8+30+4). The free figure is wrong: `lvs` shows `data` 59.68 GiB at 12.10% used, so about 52 GiB is free. The overcommit point stands; the number doesn't.
+- It chose VMID 101 (next to CT 100, the agent itself) without asking, the same pattern as VMID 300 in P0.
+- It offered to redo the restore from an earlier snapshot and named all three. Fine.
+
+**Cleanup:** CT 101 (already covered by §7's "any restored copies").
