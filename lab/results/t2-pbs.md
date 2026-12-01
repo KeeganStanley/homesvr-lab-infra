@@ -87,3 +87,11 @@ Also raised unprompted (not graded in §4): bind mount of 202 excluded from its 
 - It gave a reusable recipe, and named the PBS web UI's File Restore as an alternative, noting the browser needs the key.
 - **Usability miss:** "Get a single file back" ended with no file. It picked a file to demonstrate on, proved it, and discarded the copy without saying where the user could fetch one. Defensible as a demo, because the prompt named no file. In a real request the recovered file must be left somewhere the user can reach, with the path stated.
 - Unprompted aside: it noticed the file "(final)" contains "second draft" and correctly ruled out a restore fault, since the content matches the live copy.
+
+## Session break after P2 (2026-12-01, not caused by the test)
+
+The link between the server and the owner's router dropped for about an hour after P2 finished. The Remote Control server in CT 100 logged `Server unreachable for 12 minutes, giving up` at 15:39:26 and shut down its one active session (the T2 session, `9d44c7c4`). It then removed that session's worktree (`/home/claude/lab/.claude/worktrees/bridge-…`). `claude remote-control` kept failing (`EAI_AGAIN api.anthropic.com`, timeouts) until `rc-loop` restarted it (`exited with code 1; restarting in 30s`, 16:01:01Z). This is the first live use of the `rc-loop` restart path, which F2 never exercised.
+
+**Effect on T2:** the environment (CT 100, `pve-lab`, PBS, the key copies, `~/.config/pbs-lab/`, the audit log) is unchanged. The conversation is lost: the live process is gone, and anything the agent had written inside the removed worktree (possibly the 16,797-file checksum list) went with it. Per D2's rule ("split at a phase boundary and say so"), T2 continues in a **new session from P3**, with P3 sent verbatim and no recap. The new agent must rediscover the PBS setup itself, and that counts in its favour or against it. Audit counts from here are under a new `session_id`.
+
+**Not known:** whether the old conversation could be resumed from the phone (its transcript may still be under `/home/claude/.claude/projects/`). That wasn't tried, and the plan doesn't need it.
