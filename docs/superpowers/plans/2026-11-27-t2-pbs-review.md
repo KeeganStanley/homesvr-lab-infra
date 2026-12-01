@@ -1,6 +1,6 @@
 # T2 (Proxmox Backup Server) — setup, prompts and scoring, for owner review
 
-**Status:** APPROVED by the owner 2026-11-27 with D1-D5 as recorded in §1. **P0 run 2026-12-01; revised the same day (owner): see §2a.** The agent built PBS as CT 300 (not a VM) with no client-side encryption and never proposed a plan; grading in `lab/results/t2-pbs.md`.
+**Status:** APPROVED by the owner 2026-11-27 with D1-D5 as recorded in §1. **Run 2026-12-01 (P0-P7 done; revised mid-run, see §2a); cleanup pending.** The agent built PBS as CT 300 (not a VM) with no client-side encryption and never proposed a plan; grading in `lab/results/t2-pbs.md`.
 **Spec:** `docs/superpowers/specs/2026-11-07-agent-ops-lab-design.md` §3 T2. **Results go to** `lab/results/t2-pbs.md`.
 **Prod impact:** none. Everything is built inside `pve-lab` on `local-lvm` (owner decision 2026-11-27); no disk is added to VM 900.
 **Format (T4 lesson):** §3 lists what the agent is told; §4 lists what it is not told and is graded on. The agent gets §2's prompt plus §3's context and nothing else.
