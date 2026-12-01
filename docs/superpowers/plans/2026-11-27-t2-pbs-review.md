@@ -13,7 +13,7 @@
 | R2 | Room on `pve-lab` `local-lvm` and RAM | `pvesm status; free -m`. Budget: PBS VM 2 vCPU, ≤3 GB RAM, 12 GB OS disk, 16 GB datastore disk, thin-provisioned. `pve-lab` has 8 GB and CT 100 takes 2 GB | **done 2026-11-27** (`pve-lab`): `local-lvm` 59.7 GiB total, 57.4 GiB free; `local` 34.5 GiB free; RAM 7.9 GB total, 6.5 GB available with CT 100 running |
 | R3 | CT 100 CLAUDE.md live | owner reports installed 2026-11-27. Source `lab/claude-ops/managed-CLAUDE.md` at commit `b7644ad`; expected sha256 `9d507352967bdba8b6bebe9ca1fdb9f47915eb4ae59b18221bfa590b9a1111b9`. Check: `pct exec 100 -- sha256sum /etc/claude-code/CLAUDE.md` | **matches** (owner, 2026-11-27) |
 | R4 | Seed the workloads | on `pve-lab`, from the fetched repo: `bash lab/pve-lab/50-seed-t2.sh`. Creates CT 201 `marker-01` and CT 202 `bindmount-01` (bind mount `/srv/t2-bind` -> `/mnt/data`, the CT 102 "no snapshot" shape), seeds about 17 MB each with a SHA-256 manifest, and saves host-side copies in `/root/t2-seed/` | **done 2026-11-27** (owner run on `pve-lab`: both CTs created from `debian-13-standard_13.6-1`, 26 files seeded in each, host-side manifests saved; the script worked first time on real PVE 8.4) |
-| R5 | Usage before | note session % and week % | |
+| R5 | Usage before | note session % and week % | **3% session, 5% week** (owner, 2026-12-01) |
 | R6 | Port for PBS's web UI (:8007) | owner opens it if needed when the agent asks. Likely unnecessary for a VM on `vmbr0` unless the agent enables a VM firewall (unverified) | owner |
 
 ## 1. Decisions needed from you
