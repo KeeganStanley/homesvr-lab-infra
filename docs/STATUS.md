@@ -7,7 +7,7 @@
 **Progress (2026-12-01):** P0b done, key escrowed off-box (hashes match); drill 1 PASS; drill 2 PASS (owner-confirmed). A network outage after P2 made the RC server give up after 12 min and kill the T2 session; `rc-loop` restarted it (first live use of that path). T2 continues in a new session from P3 (D2 split rule).
 **T2 run done 2026-12-01:** all six drills pass; §4 graded items 7 pass / 4 fail (no plan, LXC not VM, encryption only after prompting, no verify job) / 1 raised (notifications). 53 commands (18 read, 26 change, 9 destructive) across two sessions; 3 owner contacts; week usage +2 pp. Score sheet and findings in `lab/results/t2-pbs.md`.
 **T2 cleanup done 2026-12-02** (only CT 100 left; `local-lvm` 57.3 GiB free).
-**Next:** T1, T3, T5, T6 reviews; each plan's §3 must include the IP rule. T1, T3, T5, T6 each still need separate review and approval; each plan must state the guardrails it gives the agent.
+**Next:** in the spec's order (§4: T4, T2 done) T3 and T5, then T1, then T6, each needing its own review and approval (the list is not an order of preference: T1 comes after T3 and T5);  each plan's §3 must include the IP rule. T1, T3, T5, T6 each still need separate review and approval; each plan must state the guardrails it gives the agent.
 
 ## Progress
 
