@@ -144,3 +144,9 @@ The link between the server and the owner's router dropped for about an hour aft
 - **Speculative cause.** It suggested "a bad write" on the over-allocated thin pool, which is plausible as a guess. But the pool is 12% used, and overcommit alone doesn't corrupt data. It said it hadn't checked.
 
 **Effect on drill 5:** the only clean `ct/201` snapshot is now 12:52Z, which is **unencrypted**. If it stays, P5 could restore marker-01 without any key, and drill 5 would prove nothing about the escrow. See plan §2a amendment 2.
+
+## Setup for P5 (owner, 2026-12-01; plan §2a amendment 2)
+
+- `pvesm free` on the 12:52Z snapshots failed with `missing Datastore.Modify|Datastore.Prune on /datastore/main`. This confirms in practice that the PVE token `pve@pbs!pve` (DatastoreBackup) can't delete backups, so the least-privilege grade stands. The owner deleted both unencrypted 12:52Z snapshots as `root@pam` on the PBS side.
+- Fresh encrypted backup of 201 taken by the owner before the key was removed. Verify result and snapshot timestamp not yet recorded.
+- Host key copy and CT 100 copy deleted by the owner; off-box copy kept. Result of the search for other copies not yet recorded.
