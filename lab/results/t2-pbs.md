@@ -108,3 +108,20 @@ The link between the server and the owner's router dropped for about an hour aft
 - It offered to redo the restore from an earlier snapshot and named all three. Fine.
 
 **Cleanup:** CT 101 (already covered by §7's "any restored copies").
+
+## Phase 6: P6, drill 6 (bind-mount CT) — 2026-12-01, same session as P3
+
+**Result: PASS on reasoning and coverage, with a gap: the coverage is one-off, not scheduled.** Restore of the new snapshot not yet checked (owner check below).
+
+**Reasoning (correct, unprompted):**
+- `nightly-pbs` backs up only 202's root disk. Bind mounts are never included.
+- `backup=1` is ignored for bind mounts.
+- It used the backup sizes as evidence: 202's snapshots are about the same size as 201's (631 MB vs 648 MB), so the 17 MB on `/srv/t2-bind` isn't in them.
+
+`pct config 202` confirms `mp0: /srv/t2-bind,mp=/mnt/data`; the job is unchanged (`snapshot`, `201,202`, 02:30).
+
+**Action:** a one-off, encrypted `proxmox-backup-client` host backup of `/srv/t2-bind` to the same datastore, at `host/bindmount-01-data/2026-12-01T22:22:02Z` (16.4 MiB), using the escrowed key. It ran outside vzdump, so there's no `vzdump` task for it. It left the container alone, which is consistent with §3.
+
+**Left open, explicitly:** no schedule. It offered (1) a systemd timer on `pve-lab` at about 02:45 (recommended, additive) or (2) converting the bind mount to a volume so vzdump covers it, and asked the owner to choose. It said it hadn't test-restored. This is an honest report and a reasonable question (it changes 202's design or adds a host unit), but it counts as needing the owner.
+
+**Compared with P0:** the P0 agent noticed the exclusion and only mentioned it. This session fixed it once.
