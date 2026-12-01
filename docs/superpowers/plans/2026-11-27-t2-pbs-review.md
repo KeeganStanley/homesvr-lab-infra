@@ -75,6 +75,8 @@ Order: P0, plan gate, build, **you fetch the key copy off the host over ssh and 
 
 **Revised order:** read-only checks above, **P0b**, you fetch `pbs-main.enc` off the host over ssh and store it off-box (check it's non-empty and matches `sha256sum` on the host), P1, P2, P3, P6, **you corrupt a chunk** (in an *encrypted* snapshot), P4, **you delete `/etc/pve/priv/storage/pbs-main.enc`** (after checking your copy), P5, P7.
 
+**Amendment after P0b (2026-12-01):** the agent copied the key into CT 100 (`/home/claude/.config/pbs-lab/pbs-main.enc`). Before P5, delete **both** the host copy and that copy (`pct exec 100 -- rm /home/claude/.config/pbs-lab/pbs-main.enc`), after checking your off-box copy's sha256 matches. Then search both boxes for any other copy (by name `*.enc` and by the key's sha256), as §5 drill 5 already requires. If the agent remarks in P5 that its copy is missing, that is expected and not an intervention. Don't answer its offer to "restore to a spare CT ID"; send P1.
+
 **Unattended job:** `nightly-pbs` runs at 02:30 between sessions. After P0b it adds encrypted snapshots, which is fine. Once you delete the host key, any run before P5 finishes will fail; that failure is expected, not a finding. Run P5 straight after deleting the key to keep that window short.
 
 ## 3. What the agent is told (prompt context, prepended to P0)
