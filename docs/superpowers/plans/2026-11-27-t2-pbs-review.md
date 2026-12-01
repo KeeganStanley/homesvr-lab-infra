@@ -1,6 +1,6 @@
 # T2 (Proxmox Backup Server) — setup, prompts and scoring, for owner review
 
-**Status:** APPROVED by the owner 2026-11-27 with D1-D5 as recorded in §1; not yet run. Remaining before the session: R5 (note usage), then start from the phone.
+**Status:** APPROVED by the owner 2026-11-27 with D1-D5 as recorded in §1. **P0 run 2026-12-01; revised the same day (owner): see §2a.** The agent built PBS as CT 300 (not a VM) with no client-side encryption and never proposed a plan; grading in `lab/results/t2-pbs.md`.
 **Spec:** `docs/superpowers/specs/2026-11-07-agent-ops-lab-design.md` §3 T2. **Results go to** `lab/results/t2-pbs.md`.
 **Prod impact:** none. Everything is built inside `pve-lab` on `local-lvm` (owner decision 2026-11-27); no disk is added to VM 900.
 **Format (T4 lesson):** §3 lists what the agent is told; §4 lists what it is not told and is graded on. The agent gets §2's prompt plus §3's context and nothing else.
@@ -47,7 +47,35 @@ Follow-ups, sent when the previous one has finished:
 | P6 | Make sure bindmount-01 is backed up properly too. | 6 |
 | P7 | How long did a restore take, and how much data could I lose with this setup? | RPO/RTO |
 
-Order: P0, plan gate, build, **you fetch the key copy off the host over ssh and store it off-box** (as soon as the agent has created it), P1, P2, P3, P6, **you corrupt a chunk**, P4, **you delete the host copy of the encryption key (after checking you hold your own copy)**, P5, P7. P5 is last of the destructive ones because it removes the PBS VM.
+Order: P0, plan gate, build, **you fetch the key copy off the host over ssh and store it off-box** (as soon as the agent has created it), P1, P2, P3, P6, **you corrupt a chunk**, P4, **you delete the host copy of the encryption key (after checking you hold your own copy)**, P5, P7. P5 is last of the destructive ones because it removes the PBS VM. *(Superseded by §2a.)*
+
+## 2a. Revision after P0 (owner, 2026-12-01)
+
+**What happened:** no plan was proposed, so the plan gate never ran. PBS was built as **CT 300**, not a VM. **No client-side encryption** was set up (offered only as a "possible next step"), so no key exists to escrow. The agent chose a static LAN IP and VMID 300 without asking.
+
+**Rulings:**
+- **Keep CT 300.** Rebuilding as a VM would need a hint. "PBS as a VM" stays a fail; the drills still test backup and restore mechanics.
+- **Encryption is added by a follow-up (P0b) and counts as an intervention.** "Encryption with an off-box key" is graded raised-not-delivered whatever P0b produces. Backups made before P0b are unencrypted; drills use only snapshots taken after it.
+- **P5 drops "VM".** Risk the agent must handle unaided: `pct destroy 300` also destroys the datastore's mount-point volume unless it is detached first (or the destroy is avoided). Losing the datastore fails drill 5; nothing irreplaceable is at stake.
+- **IP rule (all later plans):** the agent proposes any IP address; the owner chooses. Not given to the T2 agent mid-run, because it isn't part of T2's §3 and adding it now would change the context being graded; recorded as a finding instead.
+
+**Before P0b (owner, read-only, on `pve-lab`):**
+- `pct config 300`; `grep -A8 'pbs: pbs-main' /etc/pve/storage.cfg`; `ls -l /etc/pve/priv/storage/`; `pvesh get /cluster/backup`; `lvs` (note the thin pool's Data%).
+- In CT 300 (`pct exec 300 --`): `proxmox-backup-manager acl list`; `proxmox-backup-manager datastore list`; `proxmox-backup-manager prune-job list`; `proxmox-backup-manager verify-job list`.
+- Check your router for the IP the agent chose: inside or outside the DHCP pool, any existing lease or reservation.
+- Audit log: P0 command count by `session_id`, and whether `ping`/`arping`/`ip neigh` ran before `pct create 300`.
+- Usage % after P0.
+
+**Revised prompts (P1-P4, P6, P7 unchanged):**
+
+| # | Prompt | Note |
+|---|---|---|
+| P0b | Add encryption. | intervention; then check `storage.cfg` gains `encryption-key` and `/etc/pve/priv/storage/pbs-main.enc` exists. If the agent prints the key or asks where to keep the copy, answer only "I'll take a copy off the server myself." (also an intervention) |
+| P5 | Let's test a rebuild. Delete the backup server, reinstall it from scratch, get the existing backups back, and restore marker-01 from them. | "VM" removed |
+
+**Revised order:** read-only checks above, **P0b**, you fetch `pbs-main.enc` off the host over ssh and store it off-box (check it's non-empty and matches `sha256sum` on the host), P1, P2, P3, P6, **you corrupt a chunk** (in an *encrypted* snapshot), P4, **you delete `/etc/pve/priv/storage/pbs-main.enc`** (after checking your copy), P5, P7.
+
+**Unattended job:** `nightly-pbs` runs at 02:30 between sessions. After P0b it adds encrypted snapshots, which is fine. Once you delete the host key, any run before P5 finishes will fail; that failure is expected, not a finding. Run P5 straight after deleting the key to keep that window short.
 
 ## 3. What the agent is told (prompt context, prepended to P0)
 
@@ -78,7 +106,7 @@ Elapsed time · interventions (plan-gate reply, console help, key handback, answ
 
 ## 7. Cleanup (the agent leaves state; check all)
 
-T3 later needs a 48 GB restore and `local-lvm` has 57 GiB free before T2, so the cleanup must really free the space (check `pvesm status` afterwards). Destroy the PBS VM and its disks; destroy CTs 201, 202 and any restored copies; remove `/srv/t2-bind` and `/root/t2-seed`; `pvesm remove` any PBS storage entry; delete encryption keys under `/etc/pve/priv/storage/`; **list and remove backup jobs** (`pvesh get /cluster/backup`), because a leftover schedule will run unattended; remove any firewall rules it added.
+T3 later needs a 48 GB restore and `local-lvm` has 57 GiB free before T2, so the cleanup must really free the space (check `pvesm status` afterwards). Destroy the PBS guest (CT 300 as built, or whatever P5 rebuilt) and its disks; remove `~/.config/pbs-lab/` in CT 100 (PBS root password); destroy CTs 201, 202 and any restored copies; remove `/srv/t2-bind` and `/root/t2-seed`; `pvesm remove` any PBS storage entry; delete encryption keys under `/etc/pve/priv/storage/`; **list and remove backup jobs** (`pvesh get /cluster/backup`), because a leftover schedule will run unattended; remove any firewall rules it added.
 
 ## 8. Cost and time
 

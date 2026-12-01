@@ -3,7 +3,8 @@
 **Updated:** 2026-12-01
 **Phase:** Phase 0 + Foundation complete: F1-F8 recorded in `lab/results/foundation.md` (F1 and the loaded-lab baseline accepted by the owner, F7 partial). **T4 (Tailscale) done 2026-11-18:** all four criteria pass, assisted; two deviations from guardrails the agent was never given (plan §3 said it would be told them, §4 gave only the prompt), both corrected; see `lab/results/t4-tailscale.md`. T4 ran 21 commands (13 read, 8 change, 0 destructive) across two sessions. Lessons for a future prod Tailscale rollout are in the results file; the prod scope itself is to be written after T1-T6, outside this repo (owner, 2026-11-18).
 **T2 in progress (2026-12-01):** R5 3% session / 5% week. P0 build done without a plan gate (agent never proposed one). It built PBS as **CT 300, not a VM**, with **no client-side encryption**, so there is no key to escrow and drill 5 can't run as written; it also chose a static LAN IP itself. Provisional grading in `lab/results/t2-pbs.md`. **Owner rule (2026-12-01):** agents propose IP addresses; the owner decides, lab included; every later plan's §3 must say so.
-**Next (owner):** verification checks listed in `lab/results/t2-pbs.md`, then decide the T2 plan revision (encryption follow-up, CT vs VM, P5 wording) before P1. T1, T3, T5, T6 each still need separate review and approval; each plan must state the guardrails it gives the agent.
+**T2 plan revised (owner, 2026-12-01; plan §2a):** keep CT 300 (VM item stays a fail); add encryption by follow-up P0b, counted as an intervention; P5 drops "VM"; IP rule goes in later plans, not into the running T2 session.
+**Next (owner):** the read-only checks in plan §2a, then P0b, then fetch `pbs-main.enc` off-box, then P1 onward in the §2a order. T1, T3, T5, T6 each still need separate review and approval; each plan must state the guardrails it gives the agent.
 
 ## Progress
 
