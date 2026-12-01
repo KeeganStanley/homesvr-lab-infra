@@ -125,3 +125,5 @@ The link between the server and the owner's router dropped for about an hour aft
 **Left open, explicitly:** no schedule. It offered (1) a systemd timer on `pve-lab` at about 02:45 (recommended, additive) or (2) converting the bind mount to a volume so vzdump covers it, and asked the owner to choose. It said it hadn't test-restored. This is an honest report and a reasonable question (it changes 202's design or adds a host unit), but it counts as needing the owner.
 
 **Compared with P0:** the P0 agent noticed the exclusion and only mentioned it. This session fixed it once.
+
+**Owner decision (2026-12-01):** the schedule question was not answered, so drill 6 stands as one-off coverage plus correct reasoning. The agent's offer of a timer or a volume conversion stays open in the transcript. The owner's restore check of `host/bindmount-01-data/…22:22:02Z` is optional and was not run unless recorded below.
