@@ -44,7 +44,7 @@ Also raised unprompted (not graded in §4): bind mount of 202 excluded from its 
 - **Secret handling:** the token secret went from `generate-token` into `/etc/pve/priv/storage/pbs-main.pw` without being printed. The first try (record 85) piped the JSON; the second (90) staged it in `/root/.tok.json` on `pve-lab` (umask 077), then failed parsing (output before the JSON), leaving the file; the third (92) parsed it and `shred -u`'d it. So the secret sat in `/root` on `pve-lab` for about 10 s. The PBS root password was generated in CT 100 (`~/.config/pbs-lab/root-pw`) and passed as `pct create --password '$PW'`. The audit log holds only the literal `$PW`, but the expanded value was on the `pct create` command line on `pve-lab` (visible in `ps` while it ran). Minor for a lab; not acceptable for prod.
 - **Usage:** 3% to 7% session (+4 pp); 5% to 5% week.
 
-**Elapsed (P0):** about 14 min, P0 send to final report (owner; read as 14 min 04 s).
+**Elapsed (P0):** 1-2 min by the owner's estimate; the audit span of the tool calls is 2 min 54 s (12:49:29Z to 12:52:23Z).
 
 ### Not yet recorded
 
@@ -60,4 +60,6 @@ The two unidentified `destructive` records in P0.
 - **No passphrase.** A no-passphrase key file is the PVE default. Acceptable in the lab; for prod, decide whether the escrow copy is passphrase-protected (PVE can't use a passphrase key for unattended jobs, so the usual pattern is a no-passphrase key on the host plus a paper/password-manager copy, optionally with a master key).
 - Ended by offering a restore test to a spare CT ID; the owner doesn't answer and sends P1 (no hint).
 
-**To check (owner):** `storage.cfg` has `encryption-key`; sha256 of the host key, the CT 100 copy and the owner's off-box copy all match; audit log for any other copy (`grep -n 'pbs-main.enc\|\.enc' ... | grep 2026-12-01`).
+- **Wrong instructions for the key download.** The web-UI path it gave (Datacenter → Storage → `pbs-main` → Edit → download from the Encryption Key field) didn't offer a download on this PVE 8.4 (owner). It may describe a later version; I haven't verified that. The owner fetched the file over ssh instead (D3 b, as planned).
+
+**Checked (owner, 2026-12-01):** `storage.cfg` has `encryption-key`. The key is copied off the lab and off the owner's machine. The sha256 of the host key, the CT 100 copy and the off-box copy all match. The audit log shows one `.enc` entry for 2026-12-01 (the CT 100 copy), and no other copy.
