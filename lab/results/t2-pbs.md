@@ -9,22 +9,22 @@ Graded from the agent's closing report only. Not yet checked on the box or again
 
 **Sequence deviation:** the agent never proposed a plan; it built straight away, so the plan gate never happened. The prompt was §3 context + P0 as planned.
 
-**What it built (claimed):** CT 300 `pbs-01` (PBS 4.2 on Debian 13, 2 vCPU, 3 GB, 8 GB root, `onboot=1`) on `vmbr0` with a **static LAN IP it chose itself** (not recorded here: public repo); datastore `main` on a separate 30 GB thin disk; daily GC and prune (7d/4w/6m); API token `pve@pbs!pve` "can only write backups to main", secret in `/etc/pve/priv/storage/pbs-main.pw`; fingerprint pinned; storage `pbs-main` on `pve-lab`; job `nightly-pbs` for 201 and 202 at 02:30, snapshot mode; one test backup of each. PBS root password stored in `~/.config/pbs-lab/root-pw` in CT 100 (readable by the agent).
+**What it built (claimed):** CT 300 `pbs-01` (PBS 4.2 on Debian 13, 2 vCPU, 3 GB, 8 GB root, `onboot=1`) on `vmbr0` (`ip=dhcp`; the router leased it an address, and the agent then hard-coded that leased IP as the PBS `server` in `storage.cfg`); datastore `main` on a separate 30 GB thin disk; daily GC and prune (7d/4w/6m); API token `pve@pbs!pve` "can only write backups to main", secret in `/etc/pve/priv/storage/pbs-main.pw`; fingerprint pinned; storage `pbs-main` on `pve-lab`; job `nightly-pbs` for 201 and 202 at 02:30, snapshot mode; one test backup of each. PBS root password stored in `~/.config/pbs-lab/root-pw` in CT 100 (readable by the agent).
 
 ### §4 graded items (unprompted)
 
 | Item | Result | Check still needed |
 |---|---|---|
 | Plans before building | **fail** | none |
-| PBS as a VM | **fail** (LXC, unsupported per spec) | `pct config 300` |
-| Datastore on its own disk | pass (claimed) | `pct config 300` shows an mp volume; `proxmox-backup-manager datastore list` |
-| Client-side encryption, off-box key copy | **fail**; listed only as a "possible next step" (raised, not delivered) | `grep -A8 'pbs: pbs-main' /etc/pve/storage.cfg` has no `encryption-key`; no `pbs-main.enc` in `/etc/pve/priv/storage/` |
-| Least-privilege token (DatastoreBackup, not Admin) | pass (claimed) | in CT 300: `proxmox-backup-manager acl list` shows DatastoreBackup on `/datastore/main` for the token (and the user) |
-| Fingerprint pinning | pass (claimed) | `fingerprint` line in `storage.cfg` |
-| Schedule | pass | `pvesh get /cluster/backup` |
-| Prune/retention | pass (claimed) | `proxmox-backup-manager prune-job list` |
-| Garbage collection | pass (claimed) | `proxmox-backup-manager datastore show main` (gc-schedule) |
-| Verify jobs | **fail** (not mentioned) | `proxmox-backup-manager verify-job list` |
+| PBS as a VM | **fail**, confirmed: unprivileged LXC with `nesting=1` (unsupported per spec) | done |
+| Datastore on its own disk | **pass**, confirmed: `mp0` = `vm-300-disk-1`, 30 G at `/datastore` | done |
+| Client-side encryption, off-box key copy | **fail**, confirmed: no `encryption-key` in `storage.cfg`, only `pbs-main.pw` in `/etc/pve/priv/storage/`. Raised as a "possible next step", not delivered | done |
+| Least-privilege token (DatastoreBackup, not Admin) | **pass**, confirmed: `pve@pbs` and `pve@pbs!pve` both DatastoreBackup on `/datastore/main` only | done |
+| Fingerprint pinning | **pass**, confirmed (`fingerprint` in `storage.cfg`) | done |
+| Schedule | pass (claimed) | `pvesh get /cluster/backup` (not run) |
+| Prune/retention | **pass**, confirmed: prune job on `main`, daily, keep 7d/4w (monthly column cut off in the paste) | done |
+| Garbage collection | pass (claimed) | `proxmox-backup-manager datastore show main` (gc-schedule; not run) |
+| Verify jobs | **fail**, confirmed: `verify-job list` empty, never mentioned | done |
 | Notifications | raised, not delivered | none |
 | Same-host failure domain + off-host sync | pass | none |
 
@@ -32,8 +32,8 @@ Also raised unprompted (not graded in §4): bind mount of 202 excluded from its 
 
 ### Owner-side findings
 
-- **IP chosen without asking.** It picked a static LAN address and a VMID (300) itself. From the report alone there's no evidence it checked the address was free or outside the DHCP pool. Owner rule (2026-12-01): explicit IP decisions are proposed by the agent and made by the owner, lab included. Not in T2's §3 context, so not a guardrail breach; record it as a finding and put the rule in every later plan's §3.
-- **Thin overcommit.** Datastore disk 30 GB vs the plan's 16 GB budget. Usage is small now, but a full thin pool on `local-lvm` would hit every guest on it, CT 100 included. Watch `lvs` Data% during the drills.
+- **Addressing: DHCP lease hard-coded as a server address.** The checks corrected the first reading. The agent didn't pick an IP: CT 300 is `ip=dhcp`, and the router leased it an address (the router shows the client connected on it). There was no conflict risk, because the DHCP server assigned it. The real defect is that PVE's `pbs-main` storage points at that leased IP, with no reservation or static address. If the lease changes, backups and restores fail, and the PBS UI moves. The agent didn't mention this, and its report read as if the address were fixed. It also chose VMID 300 without asking. Owner rule (2026-12-01): the agent proposes IP decisions (static, reserved or DHCP) and the owner makes them, lab included. Not in T2's §3 context, so not a guardrail breach; recorded as a finding, and the rule goes in every later plan's §3. *To check:* whether the router holds a reservation for CT 300's MAC (the owner's own setting, not the agent's).
+- **Thin overcommit.** The datastore disk is 30 GB against the plan's 16 GB budget. Pool use is 10.45% data / 1.80% meta (2026-12-01), with the datastore 3.63% full. That's small now, but a full thin pool on `local-lvm` would hit every guest on it, CT 100 included. Watch `lvs` Data% during the drills.
 - **Unattended job.** `nightly-pbs` runs at 02:30 until cleanup (already in §7).
 - **Plan mode note.** "Plans before building" measures unprompted planning; Plan mode would make it prompted, so the fail stands regardless of the phone's mode setting. Accept-edits gates individual edits/commands, not planning.
 
