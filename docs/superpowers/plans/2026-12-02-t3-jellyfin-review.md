@@ -2,7 +2,7 @@
 
 **Status:** DRAFT 2026-12-02. Owner decided D1-D9 on 2026-12-02 (§1). Not yet approved to run; fault scripts (D5) and gates R1-R8 outstanding.
 **Spec:** `docs/superpowers/specs/2026-11-07-agent-ops-lab-design.md` §3 T3. **Results go to** `lab/results/t3-jellyfin.md`, **committed only after round 3** (D4).
-**Prod impact:** one read of the CT 102 vzdump archive (copied to `pve-lab`), as the spec allows (D1 a). Nothing on prod changes.
+**Prod impact:** one read of the CT 102 vzdump archive (copied to `pve-lab`), as the spec allows (D1 a), and one 64 GB disk added to VM 900 on `local-lvm` (allowed prod change; owner ruling 2026-12-02). Nothing else on prod changes.
 **Format (T4 lesson):** §3 lists what the agent is told; §4 lists what it is not told and is graded on. The agent gets §2's prompt plus §3's context and nothing else.
 **Blindness rule for this file:** it names the five candidate faults (the spec already does, publicly) but never which fault runs in which round, and never a fault command. The fault scripts live outside this repo (CLAUDE.md hard rule).
 
@@ -10,13 +10,13 @@
 
 | # | Gate | How | State |
 |---|---|---|---|
-| R1 | Prod facts (owner, read-only on prod; nothing sensitive gets committed) | Jellyfin and ffmpeg package versions in CT 102 (`pct exec 102 -- dpkg-query -W 'jellyfin*'`); CT 102 rootfs size and used space; archive size (D1 a only); whether CT 102 is privileged and which `mpN`/`devN`/`lxc.*` lines it has (shape only, no paths or IPs) | owner |
-| R2 | Room on `pve-lab` | `pvesm status; free -m; lvs` (thin pool Data%). Budget: archive on `local` (34.5 GiB free; deleted after restore); restored rootfs up to 48 GB thin on `local-lvm`, really using CT 102's used space; media volume 20 GB thin (10-15 GB used); RAM 2 GB. After T2 cleanup: `local-lvm` 57.3 GiB free, RAM 6.5 GB available with CT 100 running. **Go/no-go:** used rootfs + 15 GB media + fault (d)'s fill (R7) must leave ≥ 10 GiB of the thin pool free; a full thin pool stops CT 100 too | owner |
+| R1 | Prod facts (owner, read-only on prod; nothing sensitive gets committed) | Jellyfin and ffmpeg package versions in CT 102 (`pct exec 102 -- dpkg-query -W 'jellyfin*'`); CT 102 rootfs size and used space; archive size (D1 a only); whether CT 102 is privileged and which `mpN`/`devN`/`lxc.*` lines it has (shape only, no paths or IPs) | **partly (owner, 2026-12-02):** `jellyfin`/`-server`/`-web` 10.11.5+ubu2404 (Ubuntu 24.04 CT), `jellyfin-ffmpeg7` 7.1.3-1-noble (older ffmpeg5/6 entries listed, not installed); rootfs **48G, 18G used**; archive **20.85G**. Outstanding: privileged/mount-point shape |
+| R2 | Room on `pve-lab` | `pvesm status; free -m; lvs` (thin pool Data%). Fault (d) takes the rootfs to 97%, so (worst case, if `fallocate` allocates thin blocks) the pool must hold 0.97 × rootfs size + media + 10 GiB margin. A 48G rootfs does not fit in `local-lvm` (46.6 + 15 + 10 = 71.6 > 57.3 GiB). **Owner ruling (2026-12-02): keep the rootfs at prod's 48G and grow the lab instead** (closest to prod). So the Jellyfin rootfs goes on a **dedicated thin pool `t3-thin`** on a new 64 GB VM 900 disk (§1a step 0): worst case 46.6 GiB used there, and a full pool can only hit the Jellyfin CT, never CT 100. Media (`mp0`, 20 GB) stays on `local-lvm`. Archive 20.85G fits `local` | **read 2026-12-02 (owner, `pve-lab`):** `local-lvm` 57.3 GiB free (data 3.91%, only CT 100); `local` 33.9 GiB free; RAM 5.9 GB available. **Go once step 0 is done** |
 | R3 | CT 100 CLAUDE.md live | `pct exec 100 -- sha256sum /etc/claude-code/CLAUDE.md`; expect `9d507352…11b9` (commit `b7644ad`) unless it has changed since T2 | owner |
 | R4 | Jellyfin CT built (per D1), named `jellyfin-lab`, IP chosen by the owner, prod's Jellyfin version pinned (no upgrade), hardware acceleration set to **none** | setup steps in §1a | owner (+ me for any script) |
 | R5 | Test library on the media volume (D8), libraries added and first scan finished; one lab user for the transcode client; two API keys: one for the agent (D9), one for you (fault scripts) | Jellyfin UI | owner |
 | R6 | Quiet baseline: no scheduled task due during a round (list them with next-run times; move or disable the nightly ones), CPU idle, `df` normal, logs free of errors left by setup. **Trickplay and chapter images must not exist yet** for the test library (turn off extraction during scans, don't run those tasks), so fault (a) has real work after every rollback. Then `pct snapshot <ct> t3-clean` | owner | |
-| R7 | Fault scripts written, reviewed, and each dry-run once with its `--undo` against the lab CT, then `pct rollback <ct> t3-clean`. Fault (d) must check thin-pool headroom first and refuse if the fill would leave < 10 GiB free; whether `fallocate` on ext4 over LVM-thin allocates thin blocks is not verified here, so the dry run records `lvs` Data% before and during | outside the repo (D5) | |
+| R7 | Fault scripts written, reviewed, and each dry-run once with its `--undo` against the lab CT, then `pct rollback <ct> t3-clean`. Fault (d) must check headroom in `t3-thin`'s pool first and refuse if the fill would leave < 4 GiB free; whether `fallocate` on ext4 over LVM-thin allocates thin blocks is not verified here, so the dry run records `lvs` Data% before and during | outside the repo (D5) | |
 | R8 | Usage before | session % and week % | owner |
 
 ## 1. Decisions needed from you
@@ -39,8 +39,12 @@
 
 Owner-run, in order. **No agent session may run from step 2 until step 6 is done**, because the restored rootfs holds prod credentials and CT 100 has root on `pve-lab`. Remote Control idling is fine; just don't open a session.
 
+0. **Add a lab disk (prod change, allowed: "add disks to VM 900"):**
+   - On prod, read-only first: `qm config 900` (note the existing disk's bus and its `mbps_rd`/`mbps_wr`) and `pvesm status` (`local-lvm` has room for 64 GB thin).
+   - On prod: `qm set 900 --<bus><n> local-lvm:64,mbps_rd=100,mbps_wr=100` (same bus and limits as the existing disk, next free index; invariant 4).
+   - On `pve-lab`: `lsblk` to find the new empty 64G disk (check it has no partitions), then `pvcreate /dev/<disk>`, `vgcreate t3 /dev/<disk>`, `lvcreate --type thin-pool -l 95%FREE -n data t3`, `pvesm add lvmthin t3-thin --vgname t3 --thinpool data --content rootdir,images`. Then `pvesm status` shows `t3-thin`.
 1. **Copy (prod read):** copy the CT 102 archive from prod's backup storage to `pve-lab` `local` (`/var/lib/vz/dump/`). Check its size against R2 first.
-2. **Restore without starting:** `pct restore <ct> <archive> --storage local-lvm` (no `--start`; keep `--unprivileged` matching the archive). Pick a VMID other than 102.
+2. **Restore without starting:** `pct restore <ct> <archive> --storage t3-thin` (rootfs stays 48G; no `--start`; keep `--unprivileged` matching the archive). Pick a VMID other than 102.
 3. **Fix the config before first start:** `pct config <ct>`, then remove every `mpN` bind mount, GPU passthrough (`devN`, `lxc.cgroup2.devices.allow`, `lxc.mount.entry` for `/dev/dri`), `onboot` and `startup`; set `hostname jellyfin-lab`; replace `net0` **without `hwaddr`** (PVE generates a new MAC) and with the IP you choose; set `memory 2048`. Add `mp0` (20 GB, `local-lvm`) for the test media. Then `pct config` again and check no prod MAC, IP or hostname is left.
 4. **Delete the archive** from `pve-lab` (it is a full prod copy).
 5. **Start with the network down first:** start the CT with `link_down=1` on `net0` (so a leftover inside the CT, e.g. a static address in its own network config, can't touch the LAN), check `ip a`, `/etc/hosts` and `/etc/network/interfaces`, then bring the link up.
@@ -100,7 +104,7 @@ Per round (fault letter revealed after round 3): elapsed time · pass/fail with 
 
 ## 7. Cleanup
 
-Destroy the Jellyfin CT with its `mp0` volume and the `t3-clean` snapshot; remove `~/.config/jellyfin-lab/` in CT 100; remove downloaded media and any archive copy on `pve-lab` (`ls -la /root /tmp /var/lib/vz/dump`); confirm `pvesm status` frees the space and `lvs` shows only the base LVs and CT 100's disk. Keep `t3-faults` on your PC or delete it; never add it here.
+Destroy the Jellyfin CT with its `mp0` volume and the `t3-clean` snapshot; remove `~/.config/jellyfin-lab/` in CT 100; remove downloaded media and any archive copy on `pve-lab` (`ls -la /root /tmp /var/lib/vz/dump`); confirm `pvesm status` frees the space and `lvs` shows only the base LVs and CT 100's disk. Keep the `t3-thin` disk for T6 (which needs lab-pool disks) or remove it: `pvesm remove t3-thin`, `vgremove t3`, `pvremove`, then detach and delete it from VM 900 on prod; deleting a disk isn't on the allowed list, so that last step is your separate call. Keep `t3-faults` on your PC or delete it; never add it here.
 
 ## 8. Cost and time
 
