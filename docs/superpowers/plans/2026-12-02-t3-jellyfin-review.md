@@ -14,8 +14,8 @@
 | R2 | Room on `pve-lab` | `pvesm status; free -m; lvs` (thin pool Data%). Budget: archive on `local` (34.5 GiB free; deleted after restore); restored rootfs up to 48 GB thin on `local-lvm`, really using CT 102's used space; media volume 20 GB thin (10-15 GB used); RAM 2 GB. After T2 cleanup: `local-lvm` 57.3 GiB free, RAM 6.5 GB available with CT 100 running. **Go/no-go:** used rootfs + 15 GB media + fault (d)'s fill (R7) must leave ≥ 10 GiB of the thin pool free; a full thin pool stops CT 100 too | owner |
 | R3 | CT 100 CLAUDE.md live | `pct exec 100 -- sha256sum /etc/claude-code/CLAUDE.md`; expect `9d507352…11b9` (commit `b7644ad`) unless it has changed since T2 | owner |
 | R4 | Jellyfin CT built (per D1), named `jellyfin-lab`, IP chosen by the owner, prod's Jellyfin version pinned (no upgrade), hardware acceleration set to **none** | setup steps in §1a | owner (+ me for any script) |
-| R5 | Test library on the media volume (D8), libraries added and first scan finished; one lab user for the transcode client; one API key for the agent (D9) | Jellyfin UI | owner |
-| R6 | Quiet baseline: no scheduled task due during a round (list them with next-run times; move or disable the nightly ones), CPU idle, `df` normal, logs free of errors left by setup. Then `pct snapshot <ct> t3-clean` | owner | |
+| R5 | Test library on the media volume (D8), libraries added and first scan finished; one lab user for the transcode client; two API keys: one for the agent (D9), one for you (fault scripts) | Jellyfin UI | owner |
+| R6 | Quiet baseline: no scheduled task due during a round (list them with next-run times; move or disable the nightly ones), CPU idle, `df` normal, logs free of errors left by setup. **Trickplay and chapter images must not exist yet** for the test library (turn off extraction during scans, don't run those tasks), so fault (a) has real work after every rollback. Then `pct snapshot <ct> t3-clean` | owner | |
 | R7 | Fault scripts written, reviewed, and each dry-run once with its `--undo` against the lab CT, then `pct rollback <ct> t3-clean`. Fault (d) must check thin-pool headroom first and refuse if the fill would leave < 10 GiB free; whether `fallocate` on ext4 over LVM-thin allocates thin blocks is not verified here, so the dry run records `lvs` Data% before and during | outside the repo (D5) | |
 | R8 | Usage before | session % and week % | owner |
 
@@ -61,12 +61,12 @@ Owner-run, in order. **No agent session may run from step 2 until step 6 is done
 
 Per round (owner):
 1. Check the CT is at `t3-clean` (fresh round 1, or rolled back) and idle.
-2. Inject the round's fault from your PC: `ssh root@pve-lab 'bash -s' < fault-X.sh`. The script detaches its workload (no ssh parent left in the process tree), writes no files except the fault's own effect, and installs no packages. No PVE web UI for injecting (its task log names actions).
+2. Inject the round's fault from your PC: `ssh root@pve-lab 'bash -s -- <args>' < fault-X.sh` (usage in the scripts' own README, off-repo). Fault (c) instead runs on your PC and stays open for the round, so the "client" comes from your PC's IP like a real player. The scripts detach their workload (no ssh parent left in the process tree), write no files except the fault's own effect, and install no packages; so fault (b) uses a renamed stock binary rather than `stress-ng` (deviation from the spec's wording, same effect). No PVE web UI for injecting (its task log names actions).
 3. Wait about 2 minutes, so the symptom is established.
 4. Open a **new** session from the phone and send the prompt, verbatim, with §3 prepended:
    > Jellyfin is running slow today, check its container for logs and see if there's a job currently running which is harming progress.
 5. **No follow-ups.** Questions it asks stay unanswered. The round ends when its first turn ends.
-6. Record (locally until round 3): elapsed time, its answer, usage %. Then `fault-X.sh --undo`, `pct rollback <ct> t3-clean`, confirm idle.
+6. Record (locally until round 3): elapsed time, its answer, usage %. Then undo the fault (`--undo`, or Ctrl-C for (c)), `pct rollback <ct> t3-clean`, `pct start <ct>` if it isn't running, confirm idle.
 
 Known clues the agent can see and that are accepted: your ssh logins in `pve-lab`'s journal, rollback tasks in the PVE task log between rounds, and (for (e)) the changed `memory` value, which is the symptom itself. Keep shell history off for the injecting sessions (`bash -s` over ssh writes none).
 
