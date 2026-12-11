@@ -56,7 +56,6 @@ Owner-run, in order. **No agent session may run from step 2 until step 6 is done
    - Libraries: keep prod's library definitions (same paths, now on `mp0`); remove only those whose folders get no test media. The R5 scan replaces prod's items with the test files.
    - Playback → Transcoding: hardware acceleration **none**.
    - Networking: clear any published server URL or known-proxy entries that name prod.
-   - **Tailscale** (found 2026-12-11; prod CT 102 runs it, hence the `/dev/net/tun` entry): its state in `/var/lib/tailscale/` holds prod's node key, and if `tailscaled` runs, the lab CT joins the tailnet as prod's node (clash, plus tailnet access for the agent). Purge it before the link is up for long: `systemctl disable --now tailscaled`, `apt-get purge -y tailscale`, `rm -rf /var/lib/tailscale`; drop the `/dev/net/tun` mount entry; set the CT's DNS with `pct set --nameserver` (Tailscale had replaced `resolv.conf`). Accepted fidelity loss: prod has Tailscale, the lab doesn't.
    - Plugins: the Webhook plugin config holds prod's Notifiarr key; remove the plugin and `configurations/Jellyfin.Plugin.Webhook.xml`. While DNS was broken it only stalled each login by ~40 s.
    - In the CT shell: remove `/root/.ssh/`, check `/home/*`, `/etc/cron*`, `/root` for anything prod-specific.
 7. Then R5 (test user, the agent's new API key), R6 (quiet baseline: prod's scheduled tasks came with the restore, so move them clear of the round times), snapshot.
